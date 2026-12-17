@@ -18,21 +18,20 @@ Synced, karaoke-style lyrics for Japanese songs, with romaji, hiragana readings 
 
 ```bash
 cp .env.example .env
-openssl rand -hex 32   # paste into SESSION_SECRET
-openssl rand -hex 32   
+openssl rand -hex 32   # paste into SESSION_SECRET & TOKEN_ENC_KEY
 ```
 
-| Variable | Purpose |
-|---|---|
-| `APP_ENV` | `dev` or `prod`. `prod` sets `Secure` cookies, JSON logs and Gin release mode |
-| `PUBLIC_BASE_URL` | Where the browser is sent after login |
-| `SPOTIFY_REDIRECT_URI` | Must exactly match a URI registered in the dashboard |
-| `REDIS_URL` | `redis://redis:6379/0` inside Compose |
-| `SESSION_SECRET` | HMAC key that maps session IDs to Redis keys (a Redis dump holds no usable IDs) |
-| `TOKEN_ENC_KEY` | AES-256-GCM key for the Spotify tokens stored in Redis |
-| `TRUST_PROXY` | `true` behind a reverse proxy: the client IP is read from `X-Forwarded-For` |
-| `LRCLIB_USER_AGENT` | Sent with every LRCLIB request; put your repo URL in it |
-| `LOG_LEVEL` | Optional, `debug` to log every poll |
+| Variable               | Purpose                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `APP_ENV`              | `dev` or `prod`. `prod` sets `Secure` cookies, JSON logs and Gin release mode   |
+| `PUBLIC_BASE_URL`      | Where the browser is sent after login                                           |
+| `SPOTIFY_REDIRECT_URI` | Must exactly match a URI registered in the dashboard                            |
+| `REDIS_URL`            | `redis://redis:6379/0` inside Compose                                           |
+| `SESSION_SECRET`       | HMAC key that maps session IDs to Redis keys (a Redis dump holds no usable IDs) |
+| `TOKEN_ENC_KEY`        | AES-256-GCM key for the Spotify tokens stored in Redis                          |
+| `TRUST_PROXY`          | `true` behind a reverse proxy: the client IP is read from `X-Forwarded-For`     |
+| `LRCLIB_USER_AGENT`    | Sent with every LRCLIB request; put your repo URL in it                         |
+| `LOG_LEVEL`            | Optional, `debug` to log every poll                                             |
 
 The backend refuses to start, and lists every problem, if a required variable is missing or invalid.
 
@@ -42,7 +41,7 @@ The backend refuses to start, and lists every problem, if a required variable is
 docker compose --profile dev up
 ```
 
-Open <http://127.0.0.1:3000> 
+Open <http://127.0.0.1:3000>
 
 Run the frontend without Docker (backend on port 8080):
 
