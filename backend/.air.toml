@@ -1,0 +1,21 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/backend ."
+  entrypoint = ["./tmp/backend"]
+  include_ext = ["go", "json"]
+  exclude_dir = ["tmp", "vendor"]
+  exclude_regex = ['_test\.go$']
+  delay = 500
+  # Bind mounts from Windows/macOS hosts do not deliver inotify events.
+  poll = true
+  poll_interval = 1000
+  kill_delay = "2s"
+  send_interrupt = true
+
+[log]
+  time = false
+
+[misc]
+  clean_on_exit = true

@@ -1,0 +1,98 @@
+name: singkana
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------- dev profile ----------
+  backend-dev:
+    profiles: ["dev"]
+    build:
+      context: ./backend
+      target: dev
+    env_file: .env
+    environment:
+      # Inside Compose, Redis is always the `redis` service, whatever .env says
+      # (a 127.0.0.1 URL there is for running the backend outside Docker).
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./backend:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend-dev:
+    profiles: ["dev"]
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      BACKEND_INTERNAL_URL: http://backend-dev:8080
+      # File events don't cross Docker Desktop bind mounts reliably on Windows/macOS.
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend-dev
+
+  # ---------- prod profile ----------
+  backend:
+    profiles: ["prod"]
+    build:
+      context: ./backend
+      target: prod
+    env_file: .env
+    environment:
+      APP_ENV: prod
+      REDIS_URL: redis://redis:6379/0
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "/backend", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    profiles: ["prod"]
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8080
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  go-mod-cache:
+  go-build-cache:

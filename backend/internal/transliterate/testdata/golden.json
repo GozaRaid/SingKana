@@ -1,0 +1,260 @@
+[
+  {
+    "name": "particle wa, ha inside word",
+    "input": "私は花が好き",
+    "romaji": "watashi wa hana ga suki",
+    "romaji_plain": "watashi wa hana ga suki"
+  },
+  {
+    "name": "ha inside word stays ha",
+    "input": "花",
+    "romaji": "hana",
+    "romaji_plain": "hana"
+  },
+  {
+    "name": "particle e and sokuon across tokens",
+    "input": "東京へ行った",
+    "romaji": "tōkyō e itta",
+    "romaji_plain": "toukyou e itta"
+  },
+  {
+    "name": "particle o and auxiliary spacing",
+    "input": "ご飯を食べました",
+    "romaji": "gohan o tabemashita",
+    "romaji_plain": "gohan o tabemashita"
+  },
+  {
+    "name": "te-iru attaches",
+    "input": "勉強している",
+    "romaji": "benkyō shiteiru",
+    "romaji_plain": "benkyou shiteiru"
+  },
+  {
+    "name": "sokuon doubling kitte",
+    "input": "切手",
+    "romaji": "kitte",
+    "romaji_plain": "kitte"
+  },
+  {
+    "name": "sokuon before chi",
+    "input": "マッチ",
+    "romaji": "matchi",
+    "romaji_plain": "matchi"
+  },
+  {
+    "name": "trailing sokuon dropped",
+    "input": "あっ",
+    "romaji": "a",
+    "romaji_plain": "a"
+  },
+  {
+    "name": "long vowel mark",
+    "input": "コーヒー",
+    "romaji": "kōhī",
+    "romaji_plain": "koohii"
+  },
+  {
+    "name": "macron tokyo",
+    "input": "東京",
+    "romaji": "tōkyō",
+    "romaji_plain": "toukyou"
+  },
+  {
+    "name": "verb ending u keeps u",
+    "input": "思う",
+    "romaji": "omou",
+    "romaji_plain": "omou"
+  },
+  {
+    "name": "ei stays ei",
+    "input": "先生",
+    "romaji": "sensei",
+    "romaji_plain": "sensei"
+  },
+  {
+    "name": "n before vowel",
+    "input": "禁煙",
+    "romaji": "kin'en",
+    "romaji_plain": "kin'en"
+  },
+  {
+    "name": "n before vowel 2",
+    "input": "原因",
+    "romaji": "gen'in",
+    "romaji_plain": "gen'in"
+  },
+  {
+    "name": "oo macron, ii stays",
+    "input": "大きい",
+    "romaji": "ōkii",
+    "romaji_plain": "ookii"
+  },
+  {
+    "name": "uu macron",
+    "input": "空気",
+    "romaji": "kūki",
+    "romaji_plain": "kuuki"
+  },
+  {
+    "name": "sokuon in kanji word",
+    "input": "学校",
+    "romaji": "gakkō",
+    "romaji_plain": "gakkou"
+  },
+  {
+    "name": "negative auxiliary",
+    "input": "知らない",
+    "romaji": "shiranai",
+    "romaji_plain": "shiranai"
+  },
+  {
+    "name": "sokuon chain with ch",
+    "input": "言っちゃった",
+    "romaji": "itchatta",
+    "romaji_plain": "itchatta"
+  },
+  {
+    "name": "spec example line",
+    "input": "無敵の笑顔で荒らすメディア",
+    "romaji": "muteki no egao de arasu media",
+    "romaji_plain": "muteki no egao de arasu media"
+  },
+  {
+    "name": "ti and long vowels",
+    "input": "パーティー",
+    "romaji": "pātī",
+    "romaji_plain": "paatii"
+  },
+  {
+    "name": "di",
+    "input": "ディズニー",
+    "romaji": "dizunī",
+    "romaji_plain": "dizunii"
+  },
+  {
+    "name": "fa",
+    "input": "ファン",
+    "romaji": "fan",
+    "romaji_plain": "fan"
+  },
+  {
+    "name": "vu combos",
+    "input": "ヴァイオリン",
+    "romaji": "vaiorin",
+    "romaji_plain": "vaiorin"
+  },
+  {
+    "name": "full-width ascii only",
+    "input": "ＡＢＣ！",
+    "romaji": "ABC!",
+    "romaji_plain": "ABC!"
+  },
+  {
+    "name": "half-width katakana",
+    "input": "ｶﾀｶﾅ",
+    "romaji": "katakana",
+    "romaji_plain": "katakana"
+  },
+  {
+    "name": "english passthrough",
+    "input": "I'm in love with you",
+    "romaji": "I'm in love with you",
+    "romaji_plain": "I'm in love with you"
+  },
+  {
+    "name": "mixed english japanese",
+    "input": "Hello 世界",
+    "romaji": "Hello sekai",
+    "romaji_plain": "Hello sekai"
+  },
+  {
+    "name": "mixed with punctuation",
+    "input": "今日は、元気？",
+    "romaji": "kyō wa, genki?",
+    "romaji_plain": "kyou wa, genki?"
+  },
+  {
+    "name": "long vowel compound",
+    "input": "東京タワー",
+    "romaji": "tōkyō tawā",
+    "romaji_plain": "toukyou tawaa"
+  },
+  {
+    "name": "quotes",
+    "input": "「さよなら」",
+    "romaji": "\"sayonara\"",
+    "romaji_plain": "\"sayonara\""
+  },
+  {
+    "name": "unidic: inflected verb uses surface reading",
+    "input": "公園に行った",
+    "romaji": "kōen ni itta",
+    "romaji_plain": "kouen ni itta"
+  },
+  {
+    "name": "unidic: kuru irregular",
+    "input": "先生は来た",
+    "romaji": "sensei wa kita",
+    "romaji_plain": "sensei wa kita"
+  },
+  {
+    "name": "unidic: te-iru after sokuon",
+    "input": "学校に通っている",
+    "romaji": "gakkō ni kayotteiru",
+    "romaji_plain": "gakkou ni kayotteiru"
+  },
+  {
+    "name": "unidic: verb before noun keeps u",
+    "input": "思う時",
+    "romaji": "omou toki",
+    "romaji_plain": "omou toki"
+  },
+  {
+    "name": "unidic: volitional",
+    "input": "東京へ行こう",
+    "romaji": "tōkyō e ikō",
+    "romaji_plain": "toukyou e ikou"
+  },
+  {
+    "name": "unidic: non-dependent verb gets space",
+    "input": "本当に分からない",
+    "romaji": "hontō ni wakaranai",
+    "romaji_plain": "hontou ni wakaranai"
+  },
+  {
+    "name": "lyric reading: 明日 is ashita",
+    "input": "私の明日へ",
+    "romaji": "watashi no ashita e",
+    "romaji_plain": "watashi no ashita e"
+  },
+  {
+    "name": "lyric reading: 貴女 is anata",
+    "input": "貴女が好き",
+    "romaji": "anata ga suki",
+    "romaji_plain": "anata ga suki"
+  },
+  {
+    "name": "context: 時君 after あの is toki kimi",
+    "input": "あの時君は",
+    "romaji": "ano toki kimi wa",
+    "romaji_plain": "ano toki kimi wa"
+  },
+  {
+    "name": "context: 君 after a common noun is kimi",
+    "input": "あの頃君は",
+    "romaji": "ano koro kimi wa",
+    "romaji_plain": "ano koro kimi wa"
+  },
+  {
+    "name": "context: 時 after a numeral stays ji",
+    "input": "十時",
+    "romaji": "jū ji",
+    "romaji_plain": "juu ji"
+  },
+  {
+    "name": "context: 君 after a name stays kun",
+    "input": "佐藤君は",
+    "romaji": "satōkun wa",
+    "romaji_plain": "satoukun wa"
+  }
+]

@@ -1,0 +1,5 @@
+.env
+backend/tmp/
+node_modules/
+.next/
+structural.md
