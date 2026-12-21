@@ -143,7 +143,7 @@ export function Player() {
 
           <div
             className={cn(
-              "flex flex-col gap-5 rounded-xl border bg-card/60 p-4 backdrop-blur-md",
+              "glass flex flex-col gap-5 rounded-2xl p-4",
               !showControls && "max-lg:hidden",
             )}
           >
@@ -213,7 +213,7 @@ function TrackBadges({
   );
 }
 
-/** Blurred album art behind everything. */
+/** Blurred album art tinting the animated background. */
 function Backdrop({ src }: { src?: string }) {
   return (
     <div
@@ -226,10 +226,11 @@ function Backdrop({ src }: { src?: string }) {
           key={src}
           src={src}
           alt=""
-          className="absolute inset-0 size-full scale-125 object-cover opacity-35 blur-3xl saturate-150 animate-in fade-in duration-1000"
+          className="absolute inset-0 size-full scale-125 object-cover opacity-30 blur-3xl saturate-150 animate-in fade-in duration-1000"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
+      {/* Lets the site's animated background show through, but keeps text readable. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/60 to-black/85" />
     </div>
   );
 }

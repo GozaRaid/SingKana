@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_JP } from "next/font/google";
+import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`dark ${geistSans.variable} ${geistMono.variable} ${notoJP.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <AnimatedBackground />
         <Providers>{children}</Providers>
       </body>
     </html>
