@@ -66,6 +66,25 @@ export interface Lyrics {
   source: string;
   is_japanese: boolean;
   lines: LyricLine[];
+  /** Song metadata; only for `lrclib:{id}` keys (songs picked from search). */
+  meta?: SongMeta;
+}
+
+export interface SongMeta {
+  title: string;
+  artist: string;
+  album: string;
+  /** 0 when LRCLIB doesn't know it. */
+  duration_ms: number;
 }
 
 export type DisplayMode = "romaji-japanese" | "romaji" | "japanese" | "furigana";
+
+/** One song from `GET /api/search`. */
+export interface SearchHit extends SongMeta {
+  /** `lrclib:{id}`: pass to `GET /api/lyrics/:key`. */
+  key: string;
+  synced: boolean;
+  instrumental: boolean;
+  is_japanese: boolean;
+}

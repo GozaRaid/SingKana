@@ -44,6 +44,8 @@ type SpotifyAuth interface {
 // LyricsFetcher finds and transliterates lyrics (lyrics.Fetcher).
 type LyricsFetcher interface {
 	Fetch(ctx context.Context, key string, q lyrics.Query) (*lyrics.Result, error)
+	FetchByID(ctx context.Context, key string, id int64) (*lyrics.Result, error)
+	Search(ctx context.Context, query string) ([]lyrics.SearchHit, error)
 }
 
 // Deps are the handler dependencies.
@@ -55,6 +57,7 @@ type Deps struct {
 	Auth          SpotifyAuth
 	Lyrics        LyricsFetcher
 	LyricsCache   *cache.Cache[*lyrics.Result]
+	SearchCache   *cache.Cache[[]lyrics.SearchHit]
 	Limiter       *ratelimit.IPLimiter // nil disables rate limiting
 	PingRedis     func(ctx context.Context) error
 	Logger        *slog.Logger
@@ -95,7 +98,9 @@ func NewRouter(d Deps) *gin.Engine {
 	auth.POST("/logout", s.logout)
 
 	api.GET("/now-playing", s.requireSession, s.nowPlaying)
-	api.GET("/lyrics/:key", s.requireSession, s.lyrics)
+	// Searching and songs picked from search results need no Spotify login.
+	api.GET("/search", s.search)
+	api.GET("/lyrics/:key", s.sessionUnlessPublicKey, s.lyrics)
 
 	r.NoRoute(func(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "not_found"})

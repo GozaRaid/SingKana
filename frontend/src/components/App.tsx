@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSongKey } from "@/lib/navigation";
 import { useAuthStatus } from "@/lib/queries";
+import { Home } from "./Home";
 import { Player } from "./Player";
-import { AuthErrorBanner, FullPageLoading, LoginCard } from "./StateViews";
+import { SongView } from "./SongView";
+import { FullPageLoading } from "./StateViews";
 
 /** Reads (once) and strips the `?auth_error=` the backend adds after a failed login. */
 function useAuthError(): [string | null, () => void] {
@@ -20,22 +23,38 @@ function useAuthError(): [string | null, () => void] {
   return [error, () => setError(null)];
 }
 
+/** Briefly wait for the login check, so connected users don't see home flash by. */
+const AUTH_WAIT_MS = 600;
+
+function useElapsed(ms: number): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setDone(true), ms);
+    return () => clearTimeout(id);
+  }, [ms]);
+  return done;
+}
+
+/**
+ * Spotify is optional. A song opened from search (`?song=`) is shown to
+ * everyone; otherwise connected users get live lyrics and everyone else the
+ * search-first home page.
+ */
 export function App() {
   const auth = useAuthStatus();
   const [authError, clearAuthError] = useAuthError();
+  const song = useSongKey();
+  const waitedForAuth = useElapsed(AUTH_WAIT_MS);
 
-  if (auth.isPending) return <FullPageLoading />;
-
-  if (!auth.data?.authenticated) {
-    return (
-      <main className="flex flex-1 items-center justify-center p-6">
-        <div className="flex w-full max-w-md flex-col gap-4">
-          {authError && <AuthErrorBanner code={authError} onDismiss={clearAuthError} />}
-          <LoginCard unavailable={auth.isError} onRetry={() => void auth.refetch()} />
-        </div>
-      </main>
-    );
-  }
-
-  return <Player userName={auth.data.user?.display_name ?? null} avatarUrl={auth.data.user?.avatar_url || null} />;
+  if (song) return <SongView key={song} songKey={song} />;
+  if (auth.isPending && !waitedForAuth) return <FullPageLoading />;
+  if (auth.data?.authenticated) return <Player />;
+  return (
+    <Home
+      authError={authError}
+      onDismissAuthError={clearAuthError}
+      serverDown={auth.isError}
+      onRetry={() => void auth.refetch()}
+    />
+  );
 }

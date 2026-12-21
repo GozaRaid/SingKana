@@ -22,7 +22,7 @@ const notoJP = Noto_Sans_JP({
 
 export const metadata: Metadata = {
   title: "SingKana",
-  description: "Live, synced romaji and furigana for the Japanese song playing on your Spotify.",
+  description: "Search any Japanese song and read its lyrics in romaji, kana and furigana, or sync them live with Spotify.",
 };
 
 export const viewport: Viewport = {

@@ -4,6 +4,9 @@ package lyrics
 
 import (
 	"context"
+	"math"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/singkana/backend/internal/transliterate"
@@ -30,6 +33,26 @@ type Result struct {
 	Source     string `json:"source"`
 	IsJapanese bool   `json:"is_japanese"`
 	Lines      []Line `json:"lines"`
+	// Meta describes the song for keys that carry no metadata of their own
+	// (lrclib:{id}); it is omitted for Spotify and local-file keys.
+	Meta *Meta `json:"meta,omitempty"`
+}
+
+// Meta is the song an LRCLIB record belongs to.
+type Meta struct {
+	Title      string `json:"title"`
+	Artist     string `json:"artist"`
+	Album      string `json:"album"`
+	DurationMs int64  `json:"duration_ms"`
+}
+
+func metaOf(r *Record) *Meta {
+	return &Meta{
+		Title:      r.TrackName,
+		Artist:     r.ArtistName,
+		Album:      r.AlbumName,
+		DurationMs: int64(math.Round(r.Duration * 1000)),
+	}
 }
 
 // IsNegative reports whether the result should be cached with the short
@@ -55,6 +78,84 @@ func (f *Fetcher) Fetch(ctx context.Context, key string, q Query) (*Result, erro
 		return nil, err
 	}
 	return Build(key, rec), nil
+}
+
+// FetchByID loads one LRCLIB record by ID (a song picked from search
+// results) and transliterates it. A missing record yields not_found.
+func (f *Fetcher) FetchByID(ctx context.Context, key string, id int64) (*Result, error) {
+	rec, err := f.client.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	res := Build(key, rec)
+	if rec != nil {
+		res.Meta = metaOf(rec)
+	}
+	return res, nil
+}
+
+// SearchHit is one search result, without the lyrics themselves.
+type SearchHit struct {
+	Key          string `json:"key"`
+	Title        string `json:"title"`
+	Artist       string `json:"artist"`
+	Album        string `json:"album"`
+	DurationMs   int64  `json:"duration_ms"`
+	Synced       bool   `json:"synced"`
+	Instrumental bool   `json:"instrumental"`
+	IsJapanese   bool   `json:"is_japanese"`
+}
+
+// MaxSearchHits caps the number of search results returned.
+const MaxSearchHits = 20
+
+// Search looks songs up by free text. Records without lyrics are left out,
+// and duplicates (same title, artist and duration) are collapsed, keeping
+// the one with synced lyrics. Japanese lyrics come first (this is a
+// Japanese lyrics site); otherwise LRCLIB's relevance order is kept.
+func (f *Fetcher) Search(ctx context.Context, query string) ([]SearchHit, error) {
+	recs, err := f.client.Search(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	hits := []SearchHit{}
+	seen := map[string]int{}
+	for i := range recs {
+		r := &recs[i]
+		if r.ID <= 0 || !r.usable() {
+			continue
+		}
+		m := metaOf(r)
+		synced := strings.TrimSpace(r.SyncedLyrics) != ""
+		dup := strings.ToLower(m.Title) + "\x00" + strings.ToLower(m.Artist) + "\x00" + strconv.FormatInt(m.DurationMs/1000, 10)
+		if j, ok := seen[dup]; ok {
+			if synced && !hits[j].Synced {
+				hits[j] = hitOf(r, m, synced)
+			}
+			continue
+		}
+		if len(hits) == MaxSearchHits {
+			continue
+		}
+		seen[dup] = len(hits)
+		hits = append(hits, hitOf(r, m, synced))
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return hits[i].IsJapanese && !hits[j].IsJapanese })
+	return hits, nil
+}
+
+func hitOf(r *Record, m *Meta, synced bool) SearchHit {
+	text := r.SyncedLyrics + r.PlainLyrics
+	return SearchHit{
+		Key:          "lrclib:" + strconv.FormatInt(r.ID, 10),
+		Title:        m.Title,
+		Artist:       m.Artist,
+		Album:        m.Album,
+		DurationMs:   m.DurationMs,
+		Synced:       synced,
+		Instrumental: r.Instrumental && strings.TrimSpace(text) == "",
+		IsJapanese:   transliterate.HasKana(text) || transliterate.HasJapanese(r.TrackName),
+	}
 }
 
 // dropParallelLines removes lines that share a timestamp with a Japanese

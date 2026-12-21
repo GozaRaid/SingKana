@@ -39,6 +39,18 @@ export class PlaybackClock {
     this.set(sample.track.key, target, sample.is_playing, sample.track.duration_ms, sample.receivedAt);
   }
 
+  /**
+   * Drive the clock by hand ("play along" without Spotify): start, pause or
+   * seek to `positionMs`.
+   */
+  setManual(key: string, positionMs: number, playing: boolean, durationMs: number): void {
+    const duration = durationMs > 0 ? durationMs : Infinity;
+    this.set(key, Math.max(0, Math.min(positionMs, duration)), playing, durationMs, performance.now());
+  }
+
+  /** Track duration in ms (Infinity if unknown). */
+  duration = (): number => this.durationMs;
+
   private set(key: string | null, ms: number, playing: boolean, duration: number, at: number) {
     this.trackKey = key;
     this.baseMs = ms;

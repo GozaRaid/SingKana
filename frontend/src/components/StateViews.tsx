@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import {
   AlertTriangle,
   Disc3,
-  Mic2,
   Music2,
   Podcast,
   RefreshCw,
@@ -14,53 +13,11 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LOGIN_URL } from "@/lib/api";
 import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-// ---------- not logged in ----------
-
-export function LoginCard({ unavailable, onRetry }: { unavailable?: boolean; onRetry?: () => void }) {
-  return (
-    <Card>
-      <CardHeader className="items-center text-center">
-        <div className="mx-auto mb-2 flex size-14 items-center justify-center rounded-2xl bg-primary/10">
-          <Mic2 className="size-7 text-primary" aria-hidden />
-        </div>
-        <CardTitle className="text-2xl">SingKana</CardTitle>
-        <CardDescription className="text-balance">
-          Live lyrics for the song playing on your Spotify, with Japanese shown as romaji, kana and
-          furigana.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="text-center font-jp text-sm text-muted-foreground">
-        <p lang="ja">無敵の笑顔で荒らすメディア</p>
-        <p className="mt-1 text-base text-foreground">muteki no egao de arasu media</p>
-      </CardContent>
-      <CardFooter className="flex-col gap-3">
-        {unavailable ? (
-          <>
-            <p className="text-sm text-destructive">The server can&apos;t be reached right now.</p>
-            <Button variant="outline" onClick={onRetry} className="w-full">
-              <RefreshCw /> Try again
-            </Button>
-          </>
-        ) : (
-          <Button asChild size="lg" className="w-full">
-            <a href={LOGIN_URL}>
-              <Music2 /> Connect Spotify
-            </a>
-          </Button>
-        )}
-        <p className="text-center text-xs text-muted-foreground">
-          Read-only access to what you&apos;re playing. Nothing is posted or controlled.
-        </p>
-      </CardFooter>
-    </Card>
-  );
-}
+// ---------- Spotify login errors ----------
 
 const AUTH_ERRORS: Record<string, string> = {
   access_denied: "Spotify login was cancelled.",
@@ -187,6 +144,23 @@ export function LyricsNotFoundView({ track }: { track: Track }) {
           lrclib.net
         </a>
         .
+      </p>
+    </StateMessage>
+  );
+}
+
+export function SongNotFoundView({ title, artist }: { title?: string; artist?: string }) {
+  return (
+    <StateMessage icon={<SearchX />} title="No lyrics for this song">
+      <p>
+        LRCLIB has no lyrics for{" "}
+        {title ? <span className="font-jp text-foreground">{title}</span> : "this entry"}
+        {artist && (
+          <>
+            {" "}by <span className="font-jp text-foreground">{artist}</span>
+          </>
+        )}
+        . Try another result from the search.
       </p>
     </StateMessage>
   );

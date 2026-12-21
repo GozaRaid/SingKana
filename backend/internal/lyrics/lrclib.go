@@ -106,6 +106,26 @@ func (c *Client) Find(ctx context.Context, q Query) (*Record, error) {
 	return nil, nil
 }
 
+// GetByID fetches one LRCLIB record by its ID. It returns (nil, nil) when
+// the record does not exist.
+func (c *Client) GetByID(ctx context.Context, id int64) (*Record, error) {
+	var rec Record
+	found, err := c.getJSON(ctx, "/api/get/"+strconv.FormatInt(id, 10), url.Values{}, &rec)
+	if err != nil || !found {
+		return nil, err
+	}
+	return &rec, nil
+}
+
+// Search runs a free-text LRCLIB search (title, artist or any keywords).
+func (c *Client) Search(ctx context.Context, query string) ([]Record, error) {
+	var results []Record
+	if _, err := c.getJSON(ctx, "/api/search", url.Values{"q": {query}}, &results); err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
 // pickBest chooses the result whose duration is within ±2 s, preferring
 // synced lyrics, then plain lyrics, then instrumental markers. When the
 // track duration is unknown, any duration is accepted.

@@ -1,4 +1,4 @@
-import type { AuthStatus, Lyrics, NowPlaying, NowPlayingSample } from "./types";
+import type { AuthStatus, Lyrics, NowPlaying, NowPlayingSample, SearchHit } from "./types";
 
 /** An HTTP error from the backend. */
 export class ApiError extends Error {
@@ -64,3 +64,12 @@ export function fetchLyrics(key: string, signal?: AbortSignal): Promise<Lyrics> 
 }
 
 export const LOGIN_URL = "/api/auth/login";
+
+/** Free-text song search (title, artist or keywords). Needs no login. */
+export async function searchSongs(query: string, signal?: AbortSignal): Promise<SearchHit[]> {
+  const res = await getJSON<{ results: SearchHit[] }>(`/api/search?q=${encodeURIComponent(query)}`, signal);
+  return res.results;
+}
+
+/** Shortest query the backend accepts, in characters. */
+export const MIN_SEARCH_LENGTH = 2;

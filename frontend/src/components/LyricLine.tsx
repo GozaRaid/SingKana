@@ -11,11 +11,13 @@ interface Props {
   macrons: boolean;
   isJapanese: boolean;
   state: LineState;
+  /** Position in the lyrics, for click handling by the viewer. */
+  index?: number;
   ref?: Ref<HTMLDivElement>;
 }
 
 /** One lyric line, rendered for the chosen display mode. */
-export const LyricLine = memo(function LyricLine({ line, mode, macrons, isJapanese, state, ref }: Props) {
+export const LyricLine = memo(function LyricLine({ line, mode, macrons, isJapanese, state, index, ref }: Props) {
   const romaji = macrons ? line.romaji : line.romaji_plain;
   const empty = line.original.trim() === "";
   // A line with no Japanese in it (English, "Yeah!") reads the same in every mode.
@@ -62,6 +64,7 @@ export const LyricLine = memo(function LyricLine({ line, mode, macrons, isJapane
     <div
       ref={ref}
       data-state={state}
+      data-index={index}
       aria-current={state === "active" ? "true" : undefined}
       className={cn(
         "lyric-line origin-left px-1 py-2 text-xl font-semibold tracking-tight break-words transition-[opacity,transform,filter,color] duration-500 ease-out sm:text-2xl lg:text-3xl",

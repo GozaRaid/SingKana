@@ -1,6 +1,8 @@
 # SingKana
 
-Synced, karaoke-style lyrics for Japanese songs, with romaji, hiragana readings and furigana. It currently works with the song playing on your Spotify account; more sources are planned.
+Synced, karaoke-style lyrics for Japanese songs, with romaji, hiragana readings and furigana. Anyone can search for a song and read its lyrics without an account. Connecting Spotify is optional and adds live sync with the song you're playing.
+
+Public endpoints (no login): `GET /api/search?q=` (song search on LRCLIB, 2–100 characters) and `GET /api/lyrics/lrclib:{id}` (lyrics of a search result). Spotify and local-file keys on `/api/lyrics/:key` still need a session.
 
 - **Backend:** Go + Gin (`backend/`). Handles Spotify OAuth, now-playing, LRCLIB lookup, transliteration, and Redis sessions and cache.
 - **Frontend:** Next.js 16 + Tailwind v4 + shadcn/ui + TanStack Query (`frontend/`). Proxies `/api/*` to the backend, so the browser only talks to one origin.

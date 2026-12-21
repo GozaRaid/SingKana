@@ -17,16 +17,37 @@ import (
 var (
 	spotifyIDRe = regexp.MustCompile(`^[0-9A-Za-z]{22}$`)
 	localKeyRe  = regexp.MustCompile(`^local:.*\|.+\|\d+$`)
+	lrclibKeyRe = regexp.MustCompile(`^lrclib:[1-9][0-9]{0,17}$`)
 )
+
+// lrclibID returns the LRCLIB record ID of an "lrclib:{id}" key.
+func lrclibID(k string) (int64, bool) {
+	if !lrclibKeyRe.MatchString(k) {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(strings.TrimPrefix(k, "lrclib:"), 10, 64)
+	return id, err == nil
+}
+
+// sessionUnlessPublicKey lets lrclib:{id} keys through without a session:
+// their metadata comes from LRCLIB itself, so no Spotify access is needed
+// and the request cannot poison the shared cache. Other keys need a login.
+func (s *Server) sessionUnlessPublicKey(c *gin.Context) {
+	if _, ok := lrclibID(c.Param("key")); ok {
+		c.Next()
+		return
+	}
+	s.requireSession(c)
+}
 
 const maxKeyLen = 512
 
-// validKey accepts Spotify track IDs and local-file keys.
+// validKey accepts Spotify track IDs, local-file keys and LRCLIB record keys.
 func validKey(k string) bool {
 	if len(k) == 0 || len(k) > maxKeyLen {
 		return false
 	}
-	return spotifyIDRe.MatchString(k) || localKeyRe.MatchString(k)
+	return spotifyIDRe.MatchString(k) || localKeyRe.MatchString(k) || lrclibKeyRe.MatchString(k)
 }
 
 // parseLocalKey extracts metadata from "local:{artist}|{title}|{duration_ms}".
@@ -71,6 +92,14 @@ func (s *Server) lyrics(c *gin.Context) {
 		return
 	}
 
+	if id, ok := lrclibID(key); ok {
+		res, err := s.d.LyricsCache.GetOrLoad(ctx, key, func(lctx context.Context) (*lyrics.Result, error) {
+			return s.d.Lyrics.FetchByID(lctx, key, id)
+		})
+		s.writeLyrics(c, res, err)
+		return
+	}
+
 	q, err := s.resolveTrack(c, key)
 	if s.handleSpotifyError(c, err) {
 		return
@@ -83,6 +112,10 @@ func (s *Server) lyrics(c *gin.Context) {
 	res, err := s.d.LyricsCache.GetOrLoad(ctx, key, func(lctx context.Context) (*lyrics.Result, error) {
 		return s.d.Lyrics.Fetch(lctx, key, *q)
 	})
+	s.writeLyrics(c, res, err)
+}
+
+func (s *Server) writeLyrics(c *gin.Context, res *lyrics.Result, err error) {
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			c.Status(499)

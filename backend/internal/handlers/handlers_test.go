@@ -108,9 +108,26 @@ func (f *fakeAuth) Client(_ context.Context, _ *oauth2.Token, onRefresh func(*oa
 }
 
 type fakeFetcher struct {
-	calls atomic.Int32
-	last  atomic.Value
-	res   func(key string) *lyrics.Result
+	calls       atomic.Int32
+	searchCalls atomic.Int32
+	last        atomic.Value
+	lastID      atomic.Int64
+	lastSearch  atomic.Value
+	res         func(key string) *lyrics.Result
+	hits        []lyrics.SearchHit
+	searchErr   error
+}
+
+func (f *fakeFetcher) FetchByID(_ context.Context, key string, id int64) (*lyrics.Result, error) {
+	f.calls.Add(1)
+	f.lastID.Store(id)
+	return f.res(key), nil
+}
+
+func (f *fakeFetcher) Search(_ context.Context, q string) ([]lyrics.SearchHit, error) {
+	f.searchCalls.Add(1)
+	f.lastSearch.Store(q)
+	return f.hits, f.searchErr
 }
 
 func (f *fakeFetcher) Fetch(_ context.Context, key string, q lyrics.Query) (*lyrics.Result, error) {
@@ -145,7 +162,12 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sc, err := cache.New[[]lyrics.SearchHit](nil, cache.Options[[]lyrics.SearchHit]{TTL: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
 	h.r = NewRouter(Deps{
+		SearchCache:   sc,
 		PublicBaseURL: "http://127.0.0.1:3000",
 		Sessions:      h.sessions,
 		Auth:          h.auth,
@@ -395,5 +417,57 @@ func TestParseLocalKey(t *testing.T) {
 	}
 	if _, ok := parseLocalKey("local:nobar"); ok {
 		t.Error("expected failure")
+	}
+}
+
+func TestSearchIsPublicAndCached(t *testing.T) {
+	h := newHarness(t)
+	h.fetcher.hits = []lyrics.SearchHit{{Key: "lrclib:1", Title: "アイドル", Artist: "YOASOBI"}}
+
+	w := h.do("GET", "/api/search?q="+url.QueryEscape("  YOASOBI   Idol "), "")
+	if w.Code != 200 {
+		t.Fatalf("search = %d %s", w.Code, w.Body)
+	}
+	res := decode(t, w)["results"].([]any)
+	if len(res) != 1 || res[0].(map[string]any)["key"] != "lrclib:1" {
+		t.Errorf("results = %v", res)
+	}
+	if q := h.fetcher.lastSearch.Load(); q != "yoasobi idol" {
+		t.Errorf("query not normalized: %q", q)
+	}
+	h.do("GET", "/api/search?q=yoasobi+idol", "")
+	if n := h.fetcher.searchCalls.Load(); n != 1 {
+		t.Errorf("searched %d times, want 1 (cached)", n)
+	}
+
+	for _, q := range []string{"", "a", "   b  ", strings.Repeat("x", 101)} {
+		if w := h.do("GET", "/api/search?q="+url.QueryEscape(q), ""); w.Code != 400 {
+			t.Errorf("q=%q: %d", q, w.Code)
+		}
+	}
+
+	h.fetcher.searchErr = errors.New("lrclib down")
+	if w := h.do("GET", "/api/search?q=other", ""); w.Code != 502 {
+		t.Errorf("upstream error = %d", w.Code)
+	}
+}
+
+func TestLyricsLRCLIBKeyNeedsNoSession(t *testing.T) {
+	h := newHarness(t)
+	w := h.do("GET", "/api/lyrics/lrclib:123", "")
+	if w.Code != 200 || decode(t, w)["key"] != "lrclib:123" {
+		t.Fatalf("lrclib key = %d %s", w.Code, w.Body)
+	}
+	if id := h.fetcher.lastID.Load(); id != 123 {
+		t.Errorf("fetched id %d", id)
+	}
+	// Spotify and local keys still need a login.
+	if w := h.do("GET", "/api/lyrics/abcdefghijklmnopqrstuv", ""); w.Code != 401 {
+		t.Errorf("spotify key without session = %d", w.Code)
+	}
+	for _, k := range []string{"lrclib:0", "lrclib:abc", "lrclib:0123", "lrclib:1234567890123456789"} {
+		if w := h.do("GET", "/api/lyrics/"+k, ""); w.Code != 401 {
+			t.Errorf("%s = %d, want 401 (not a public key)", k, w.Code)
+		}
 	}
 }

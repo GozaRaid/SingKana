@@ -1,18 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  HardDrive,
-  Languages,
-  LogOut,
-  Mic2,
-  Pause,
-  SlidersHorizontal,
-} from "lucide-react";
+import { HardDrive, Languages, Pause, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
-import { useLogout, useLyrics } from "@/lib/queries";
+import { useLyrics } from "@/lib/queries";
 import { useDocumentPip } from "@/lib/useDocumentPip";
 import { useNowPlaying } from "@/lib/useNowPlaying";
 import { usePlaybackClock } from "@/lib/usePlaybackClock";
@@ -24,6 +17,7 @@ import { PIP_SIZE, PipActiveView, PipButton, PipLyricsPortal } from "./LyricsPip
 import { LyricsViewer } from "./LyricsViewer";
 import { OffsetControl } from "./OffsetControl";
 import { PlayerCard } from "./PlayerCard";
+import { SiteHeader } from "./SiteHeader";
 import {
   Banner,
   IdleView,
@@ -37,13 +31,8 @@ import {
   WaitingView,
 } from "./StateViews";
 
-export function Player({
-  userName,
-  avatarUrl,
-}: {
-  userName: string | null;
-  avatarUrl: string | null;
-}) {
+/** Live lyrics for what the connected Spotify account is playing. */
+export function Player() {
   const pip = useDocumentPip();
   const np = useNowPlaying(true, { alwaysVisible: !!pip.window });
   const sample = np.data;
@@ -112,15 +101,23 @@ export function Player({
     <div className="relative isolate flex h-dvh flex-col overflow-hidden">
       <Backdrop src={track?.album_art} />
 
-      <Header
-        userName={userName}
-        avatarUrl={avatarUrl}
-        onToggleControls={() => setShowControls((v) => !v)}
-        controlsOpen={showControls}
-        pip={
-          pip.supported ? (
-            <PipButton open={!!pip.window} onToggle={togglePip} />
-          ) : null
+      <SiteHeader
+        actions={
+          <>
+            {pip.supported && (
+              <PipButton open={!!pip.window} onToggle={togglePip} />
+            )}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="lg:hidden"
+              onClick={() => setShowControls((v) => !v)}
+              aria-expanded={showControls}
+              aria-label="Display settings"
+            >
+              <SlidersHorizontal />
+            </Button>
+          </>
         }
       />
 
@@ -213,93 +210,6 @@ function TrackBadges({
         </StatusBadge>
       )}
     </>
-  );
-}
-
-function Header({
-  userName,
-  avatarUrl,
-  onToggleControls,
-  controlsOpen,
-  pip,
-}: {
-  userName: string | null;
-  avatarUrl: string | null;
-  onToggleControls: () => void;
-  controlsOpen: boolean;
-  pip?: React.ReactNode;
-}) {
-  const logout = useLogout();
-  return (
-    <header className="flex items-center gap-3 px-4 py-3 lg:px-10">
-      <div className="flex items-center gap-2 font-semibold">
-        <Mic2 className="size-5 text-primary" aria-hidden />
-        <span>SingKana</span>
-      </div>
-      <div className="ml-auto flex items-center gap-1">
-        {userName && (
-          <div className="mr-2 flex min-w-0 items-center gap-2">
-            <Avatar src={avatarUrl} name={userName} />
-            <span className="truncate text-sm text-muted-foreground max-sm:hidden">
-              {userName}
-            </span>
-          </div>
-        )}
-        {pip}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="lg:hidden"
-          onClick={onToggleControls}
-          aria-expanded={controlsOpen}
-          aria-label="Display settings"
-        >
-          <SlidersHorizontal />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={logout.isPending}
-          onClick={() =>
-            logout.mutate(undefined, {
-              onError: () =>
-                toast.error(
-                  "Logout failed on the server; you are logged out here.",
-                ),
-            })
-          }
-        >
-          <LogOut /> <span className="max-sm:hidden">Log out</span>
-        </Button>
-      </div>
-    </header>
-  );
-}
-
-/** Spotify profile picture, or the name's first letter if there is none. */
-function Avatar({ src, name }: { src: string | null; name: string }) {
-  const [failed, setFailed] = useState(false);
-  if (src && !failed) {
-    return (
-      // Spotify's CDN serves already-sized images; no Next image optimisation needed.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src}
-        alt=""
-        aria-hidden
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="size-7 shrink-0 rounded-full object-cover ring-1 ring-border"
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold uppercase text-muted-foreground ring-1 ring-border"
-    >
-      {Array.from(name.trim())[0] ?? "?"}
-    </span>
   );
 }
 

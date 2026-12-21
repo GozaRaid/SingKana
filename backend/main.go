@@ -114,6 +114,20 @@ func run() error {
 		return err
 	}
 
+	// Search results change only when songs are added to LRCLIB.
+	searchCache, err := cache.New[[]lyrics.SearchHit](cache.NewRedisBackend(rdb), cache.Options[[]lyrics.SearchHit]{
+		Prefix:      "search:v1:",
+		LRUSize:     2000,
+		TTL:         6 * time.Hour,
+		NegativeTTL: 10 * time.Minute,
+		IsNegative:  func(h []lyrics.SearchHit) bool { return len(h) == 0 },
+		LoadTimeout: 15 * time.Second,
+		Logger:      logger,
+	})
+	if err != nil {
+		return err
+	}
+
 	lrclib := lyrics.NewClient(cfg.LRCLIBBaseURL, cfg.LRCLIBUserAgent, ratelimit.NewSemaphore(4))
 	limiter := ratelimit.NewIPLimiter(10, 20)
 
@@ -129,6 +143,7 @@ func run() error {
 		Auth:          handlers.WrapAuth(spotify.NewAuth(cfg.SpotifyClientID, cfg.SpotifyClientSecret, cfg.SpotifyRedirectURI)),
 		Lyrics:        lyrics.NewFetcher(lrclib),
 		LyricsCache:   lyricsCache,
+		SearchCache:   searchCache,
 		Limiter:       limiter,
 		PingRedis:     func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
 		Logger:        logger,

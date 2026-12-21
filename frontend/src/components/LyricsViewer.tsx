@@ -21,10 +21,14 @@ interface Props {
   offsetMs: number;
   mode: DisplayMode;
   macrons: boolean;
+  /** Highlight and follow the active line (default). Off: synced lyrics read like plain ones. */
+  follow?: boolean;
+  /** Called with a line's index when it is clicked (play-along seeking). */
+  onLineClick?: (index: number) => void;
 }
 
-export function LyricsViewer({ lyrics, clock, offsetMs, mode, macrons }: Props) {
-  const synced = lyrics.status === "synced";
+export function LyricsViewer({ lyrics, clock, offsetMs, mode, macrons, follow = true, onLineClick }: Props) {
+  const synced = lyrics.status === "synced" && follow;
   const { lines } = lyrics;
 
   const active = useClockValue(
@@ -34,7 +38,16 @@ export function LyricsViewer({ lyrics, clock, offsetMs, mode, macrons }: Props) 
   );
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const { detached, resume } = useAutoScroll(rootRef, synced ? active : null, `${lyrics.key}|${mode}`);
+  const { detached, resume } = useAutoScroll(rootRef, synced ? active : null, `${lyrics.key}|${mode}|${synced}`);
+
+  // One delegated handler, so the memoised lines don't re-render.
+  const onClick = onLineClick
+    ? (e: React.MouseEvent) => {
+        if (e.currentTarget.ownerDocument.getSelection()?.toString()) return; // selecting text
+        const el = (e.target as HTMLElement).closest<HTMLElement>("[data-index]");
+        if (el) onLineClick(Number(el.dataset.index));
+      }
+    : undefined;
 
   return (
     <div className="relative h-full min-h-0">
@@ -47,9 +60,11 @@ export function LyricsViewer({ lyrics, clock, offsetMs, mode, macrons }: Props) 
         )}
       >
         <div
+          onClick={onClick}
           className={cn(
             "mx-auto flex max-w-3xl flex-col gap-3 px-4 sm:px-8",
             synced ? "py-[38vh]" : "py-16",
+            onLineClick && "[&_[data-index]]:cursor-pointer",
           )}
         >
           {lines.map((line, i) => {
@@ -63,6 +78,7 @@ export function LyricsViewer({ lyrics, clock, offsetMs, mode, macrons }: Props) 
             return (
               <LyricLine
                 key={i}
+                index={i}
                 line={line}
                 mode={mode}
                 macrons={macrons}
