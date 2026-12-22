@@ -1,48 +1,49 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback } from "react";
+import { useRouter } from "next/navigation";
 import type { SearchHit } from "./types";
 
 /**
- * The song opened from search lives in the URL (`?song=lrclib:123`), so it
- * can be bookmarked, shared and left with the browser's back button.
+ * Routes:
+ *   /                  home: search, and the Spotify / YouTube cards
+ *   /spotify           live lyrics for what Spotify plays
+ *   /youtube           live lyrics for what YouTube plays (SingKana Sync extension)
+ *   /song?key=lrclib:1 a song picked from search
  */
-const PARAM = "song";
-const NAVIGATE_EVENT = "singkana:navigate";
-
-function subscribe(fn: () => void): () => void {
-  window.addEventListener("popstate", fn);
-  window.addEventListener(NAVIGATE_EVENT, fn);
-  return () => {
-    window.removeEventListener("popstate", fn);
-    window.removeEventListener(NAVIGATE_EVENT, fn);
-  };
-}
-
-const readSong = (): string | null => new URLSearchParams(window.location.search).get(PARAM);
-
-/** Key of the song opened from search, or null (home / live view). */
-export function useSongKey(): string | null {
-  return useSyncExternalStore(subscribe, readSong, () => null);
-}
-
-function navigate(song: string | null): void {
-  const url = new URL(window.location.href);
-  if (url.searchParams.get(PARAM) === song) return;
-  if (song === null) url.searchParams.delete(PARAM);
-  else url.searchParams.set(PARAM, song);
-  window.history.pushState(null, "", url.pathname + url.search + url.hash);
-  window.dispatchEvent(new Event(NAVIGATE_EVENT));
-}
+export const routes = {
+  home: "/",
+  spotify: "/spotify",
+  youtube: "/youtube",
+  song: (key: string) => `/song?key=${encodeURIComponent(key)}`,
+} as const;
 
 /** Search hits seen in this tab: their metadata shows before the lyrics load. */
 const hits = new Map<string, SearchHit>();
 
-export function openSong(hit: SearchHit): void {
-  hits.set(hit.key, hit);
-  navigate(hit.key);
+export const knownHit = (key: string): SearchHit | undefined => hits.get(key);
+
+/** Whether this tab navigated inside the app, so "back" stays in the app. */
+let navigatedInApp = false;
+
+/** Opens a song picked from search. */
+export function useOpenSong(): (hit: SearchHit) => void {
+  const router = useRouter();
+  return useCallback(
+    (hit: SearchHit) => {
+      hits.set(hit.key, hit);
+      navigatedInApp = true;
+      router.push(routes.song(hit.key));
+    },
+    [router],
+  );
 }
 
-export const closeSong = (): void => navigate(null);
-
-export const knownHit = (key: string): SearchHit | undefined => hits.get(key);
+/** Back to the previous page of the app, or home if the song was opened from a link. */
+export function useGoBack(): () => void {
+  const router = useRouter();
+  return useCallback(() => {
+    if (navigatedInApp) router.back();
+    else router.push(routes.home);
+  }, [router]);
+}

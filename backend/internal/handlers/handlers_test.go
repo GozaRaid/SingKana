@@ -254,7 +254,7 @@ func TestLoginAndCallback(t *testing.T) {
 	}
 
 	w = h.do("GET", "/api/auth/callback?code=c&state="+st.Value, "", st)
-	if w.Code != http.StatusFound || w.Header().Get("Location") != "http://127.0.0.1:3000/" {
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "http://127.0.0.1:3000/spotify" {
 		t.Fatalf("callback = %d -> %s", w.Code, w.Header().Get("Location"))
 	}
 	sid := findCookie(w, "sid")

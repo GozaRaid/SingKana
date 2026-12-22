@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Languages, Pause, Play, Radio, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Languages, Pause, Play, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { formatTime } from "@/lib/format";
-import { closeSong, knownHit } from "@/lib/navigation";
-import { useAuthStatus, useLyrics } from "@/lib/queries";
+import { knownHit, useGoBack } from "@/lib/navigation";
+import { useLyrics } from "@/lib/queries";
 import { PlaybackClock, useClockValue } from "@/lib/usePlaybackClock";
 import { useDisplayMode, useMacrons, useOffset } from "@/lib/useStored";
 import type { Lyrics, SongMeta } from "@/lib/types";
@@ -33,7 +33,7 @@ const UNKNOWN_DURATION_TAIL_MS = 5000;
  * Remount (key) per song.
  */
 export function SongView({ songKey }: { songKey: string }) {
-  const auth = useAuthStatus();
+  const goBack = useGoBack();
   const lyricsQ = useLyrics(songKey);
   const lyrics = lyricsQ.data;
   const hit = knownHit(songKey);
@@ -116,42 +116,31 @@ export function SongView({ songKey }: { songKey: string }) {
     );
   }
 
-  const live = !!auth.data?.authenticated;
-
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       <SiteHeader
         actions={
-          <>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="lg:hidden"
-              onClick={() => setShowControls((v) => !v)}
-              aria-expanded={showControls}
-              aria-label="Display settings"
-            >
-              <SlidersHorizontal />
-            </Button>
-            {live && (
-              <Button variant="ghost" size="sm" onClick={closeSong} title="Back to the song playing on Spotify">
-                <Radio className="text-[#1ed760]" /> <span className="max-sm:hidden">Live</span>
-              </Button>
-            )}
-          </>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="lg:hidden"
+            onClick={() => setShowControls((v) => !v)}
+            aria-expanded={showControls}
+            aria-label="Display settings"
+          >
+            <SlidersHorizontal />
+          </Button>
         }
       />
 
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-4 px-4 pb-4 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)] lg:grid-rows-1 lg:gap-10 lg:px-10 lg:pb-8">
         <aside className="rise-in flex min-h-0 flex-col gap-4 lg:gap-5 lg:overflow-y-auto lg:py-4">
-          {!live && (
-            <button
-              onClick={closeSong}
-              className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground max-lg:hidden"
-            >
-              <ArrowLeft className="size-4" /> Home
-            </button>
-          )}
+          <button
+            onClick={goBack}
+            className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground max-lg:hidden"
+          >
+            <ArrowLeft className="size-4" /> Back
+          </button>
 
           <SongCard meta={meta} lyrics={lyrics} />
 

@@ -82,7 +82,7 @@ export function LyricsSkeleton() {
 
 // ---------- empty / unavailable states ----------
 
-function StateMessage({
+export function StateMessage({
   icon,
   title,
   children,

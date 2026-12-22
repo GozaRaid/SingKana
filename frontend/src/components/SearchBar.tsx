@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Search, SearchX, X } from "lucide-react";
 import { MIN_SEARCH_LENGTH } from "@/lib/api";
 import { formatTime } from "@/lib/format";
-import { openSong } from "@/lib/navigation";
+import { useOpenSong } from "@/lib/navigation";
 import { useSearch } from "@/lib/queries";
 import type { SearchHit } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,7 @@ export function SearchBar({
   className?: string;
   placeholder?: string;
 }) {
+  const openSong = useOpenSong();
   const [text, setText] = useState("");
   /** The query actually searched: `text` once typing has paused. */
   const [query, setQuery] = useState("");

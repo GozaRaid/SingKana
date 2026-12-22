@@ -1,24 +1,53 @@
 "use client";
 
-import { Music2, RefreshCw, Radio } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, ChevronDown, Music2, RefreshCw, Radio, SquarePlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LOGIN_URL } from "@/lib/api";
+import { routes } from "@/lib/navigation";
+import { useAuthStatus } from "@/lib/queries";
+import { useYouTubeSync } from "@/lib/useYouTubeTrack";
+import { cn } from "@/lib/utils";
+import { guessSong } from "@/lib/youtube";
 import { SearchBar } from "./SearchBar";
 import { SiteHeader } from "./SiteHeader";
 import { AuthErrorBanner } from "./StateViews";
+import { ExtensionSteps, YOUTUBE_RED } from "./YouTubeSetup";
 
-/** Landing page for visitors not connected to Spotify: search first. */
-export function Home({
-  authError,
-  onDismissAuthError,
-  serverDown,
-  onRetry,
-}: {
-  authError: string | null;
-  onDismissAuthError: () => void;
-  serverDown: boolean;
-  onRetry: () => void;
-}) {
+/**
+ * Reads (once) and strips the `?auth_error=` the backend adds after a failed
+ * login, and forwards old `/?song=` links to `/song?key=`.
+ */
+function useHomeParams(): [string | null, () => void] {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const song = url.searchParams.get("song");
+    if (song) {
+      router.replace(routes.song(song));
+      return;
+    }
+    const e = url.searchParams.get("auth_error");
+    if (e === null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL
+    setError(e);
+    url.searchParams.delete("auth_error");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, [router]);
+  return [error, () => setError(null)];
+}
+
+/** Landing page: search, and the choice of live sync with Spotify or YouTube. */
+export function Home() {
+  const [authError, clearAuthError] = useHomeParams();
+
+  useEffect(() => {
+    document.title = "SingKana";
+  }, []);
+
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader search={false} />
@@ -27,7 +56,7 @@ export function Home({
         <div className="flex w-full max-w-2xl flex-col items-center gap-8 text-center">
           {authError && (
             <div className="w-full text-left">
-              <AuthErrorBanner code={authError} onDismiss={onDismissAuthError} />
+              <AuthErrorBanner code={authError} onDismiss={clearAuthError} />
             </div>
           )}
 
@@ -53,7 +82,10 @@ export function Home({
 
           <ExampleLine />
 
-          <SpotifyCard serverDown={serverDown} onRetry={onRetry} />
+          <div className="flex w-full flex-col gap-3">
+            <SpotifyCard />
+            <YouTubeCard />
+          </div>
         </div>
       </main>
 
@@ -96,7 +128,10 @@ function ExampleLine() {
   );
 }
 
-function SpotifyCard({ serverDown, onRetry }: { serverDown: boolean; onRetry: () => void }) {
+/** Live sync with Spotify: connect, or open the live lyrics once connected. */
+function SpotifyCard() {
+  const auth = useAuthStatus();
+  const connected = !!auth.data?.authenticated;
   return (
     <section
       className="glass rise-in flex w-full flex-col items-center gap-4 rounded-2xl p-5 text-left sm:flex-row"
@@ -108,11 +143,19 @@ function SpotifyCard({ serverDown, onRetry }: { serverDown: boolean; onRetry: ()
       <div className="flex-1 max-sm:text-center">
         <h2 className="font-medium">Live sync with Spotify</h2>
         <p className="text-sm text-muted-foreground">
-          Optional. Connect to follow the song you&apos;re playing, line by line, in real time.
+          {connected
+            ? "Connected. Follow the song you're playing on Spotify, line by line."
+            : "Optional. Connect to follow the song you're playing, line by line, in real time."}
         </p>
       </div>
-      {serverDown ? (
-        <Button variant="outline" size="sm" onClick={onRetry} className="rounded-full">
+      {connected ? (
+        <Button asChild size="sm" className="rounded-full bg-[#1ed760] text-black hover:bg-[#1ed760]/90">
+          <Link href={routes.spotify}>
+            Open live lyrics <ArrowRight />
+          </Link>
+        </Button>
+      ) : auth.isError ? (
+        <Button variant="outline" size="sm" onClick={() => void auth.refetch()} className="rounded-full">
           <RefreshCw /> Login unavailable, retry
         </Button>
       ) : (
@@ -121,6 +164,69 @@ function SpotifyCard({ serverDown, onRetry }: { serverDown: boolean; onRetry: ()
             <Music2 /> Connect Spotify
           </a>
         </Button>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Live sync from YouTube / YouTube Music through the SingKana Sync Chrome
+ * extension: setup steps until it is installed, then a link to the live lyrics.
+ */
+function YouTubeCard() {
+  const { connected, track } = useYouTubeSync();
+  const [showSteps, setShowSteps] = useState(false);
+  const playing = track?.isPlaying ? guessSong(track) : null;
+
+  return (
+    <section className="glass rise-in w-full rounded-2xl p-5 text-left" style={{ animationDelay: "320ms" }}>
+      <div className="flex flex-col items-center gap-4 sm:flex-row">
+        <div
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+          style={{ color: YOUTUBE_RED, backgroundColor: `${YOUTUBE_RED}1f` }}
+        >
+          <SquarePlay className="size-5" aria-hidden />
+        </div>
+        <div className="min-w-0 flex-1 max-sm:text-center">
+          <h2 className="font-medium">Live sync with YouTube</h2>
+          <p className="text-sm text-muted-foreground">
+            {!connected ? (
+              "Optional. Add the SingKana Sync extension to follow songs on YouTube, line by line."
+            ) : playing ? (
+              <>
+                Now playing:{" "}
+                <span className="font-jp text-foreground">
+                  {playing.title}
+                  {playing.artist && ` · ${playing.artist}`}
+                </span>
+              </>
+            ) : (
+              "Extension connected. Play a song on YouTube or YouTube Music to follow its lyrics."
+            )}
+          </p>
+        </div>
+        {connected ? (
+          <Button asChild size="sm" className="rounded-full text-white hover:opacity-90" style={{ backgroundColor: YOUTUBE_RED }}>
+            <Link href={routes.youtube}>
+              Open live lyrics <ArrowRight />
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            onClick={() => setShowSteps((v) => !v)}
+            aria-expanded={showSteps}
+            className="rounded-full text-white hover:opacity-90"
+            style={{ backgroundColor: YOUTUBE_RED }}
+          >
+            <SquarePlay /> Connect YouTube
+            <ChevronDown className={cn("transition-transform", showSteps && "rotate-180")} />
+          </Button>
+        )}
+      </div>
+
+      {!connected && showSteps && (
+        <ExtensionSteps className="mt-4 border-t border-white/10 pt-4 animate-in fade-in" />
       )}
     </section>
   );

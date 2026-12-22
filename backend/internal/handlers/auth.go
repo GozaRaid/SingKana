@@ -46,11 +46,12 @@ func (s *Server) clearSessionCookie(c *gin.Context) {
 	s.setCookie(c, sessionCookie, "", "/", -1)
 }
 
-// redirectHome sends the browser back to the app, optionally with an error.
+// redirectHome sends the browser back to the app: to the live Spotify
+// lyrics after a login, or to the home page with an error.
 func (s *Server) redirectHome(c *gin.Context, authError string) {
-	target := s.d.PublicBaseURL + "/"
+	target := s.d.PublicBaseURL + "/spotify"
 	if authError != "" {
-		target += "?auth_error=" + url.QueryEscape(authError)
+		target = s.d.PublicBaseURL + "/?auth_error=" + url.QueryEscape(authError)
 	}
 	c.Redirect(http.StatusFound, target)
 }

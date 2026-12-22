@@ -17,7 +17,7 @@ import { PIP_SIZE, PipActiveView, PipButton, PipLyricsPortal } from "./LyricsPip
 import { LyricsViewer } from "./LyricsViewer";
 import { OffsetControl } from "./OffsetControl";
 import { PlayerCard } from "./PlayerCard";
-import { SiteHeader } from "./SiteHeader";
+import { SiteHeader, SwitchSourceLink } from "./SiteHeader";
 import {
   Banner,
   IdleView,
@@ -104,6 +104,7 @@ export function Player() {
       <SiteHeader
         actions={
           <>
+            <SwitchSourceLink to="youtube" />
             {pip.supported && (
               <PipButton open={!!pip.window} onToggle={togglePip} />
             )}
@@ -214,7 +215,7 @@ function TrackBadges({
 }
 
 /** Blurred album art tinting the animated background. */
-function Backdrop({ src }: { src?: string }) {
+export function Backdrop({ src }: { src?: string }) {
   return (
     <div
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"

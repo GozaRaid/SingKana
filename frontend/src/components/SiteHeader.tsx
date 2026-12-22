@@ -1,22 +1,23 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { LogOut, Music2 } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Music2, Radio, SquarePlay } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LOGIN_URL } from "@/lib/api";
-import { closeSong } from "@/lib/navigation";
+import { routes } from "@/lib/navigation";
 import { useAuthStatus, useLogout } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { SearchBar } from "./SearchBar";
+import { YOUTUBE_RED } from "./YouTubeSetup";
 
-/** The SingKana mark: links back to the start (home, or live lyrics when connected). */
+/** The SingKana mark: links back to the home page. */
 export function Logo({ className }: { className?: string }) {
   return (
-    <button
-      type="button"
-      onClick={closeSong}
+    <Link
+      href={routes.home}
       aria-label="SingKana home"
       className={cn("flex shrink-0 items-center gap-2 rounded-lg font-semibold tracking-tight", className)}
     >
@@ -27,7 +28,24 @@ export function Logo({ className }: { className?: string }) {
         歌
       </span>
       <span>SingKana</span>
-    </button>
+    </Link>
+  );
+}
+
+/** Header link to the other live-sync page. */
+export function SwitchSourceLink({ to }: { to: "spotify" | "youtube" }) {
+  const spotify = to === "spotify";
+  return (
+    <Button asChild variant="ghost" size="sm" title={spotify ? "Live lyrics from Spotify" : "Live lyrics from YouTube"}>
+      <Link href={spotify ? routes.spotify : routes.youtube}>
+        {spotify ? (
+          <Radio className="text-[#1ed760]" />
+        ) : (
+          <SquarePlay style={{ color: YOUTUBE_RED }} />
+        )}
+        <span className="max-sm:hidden">{spotify ? "Spotify" : "YouTube"}</span>
+      </Link>
+    </Button>
   );
 }
 
